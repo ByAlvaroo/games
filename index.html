@@ -770,6 +770,7 @@ h2{text-wrap:balance}
 .jugon .pts u{text-decoration:none}
 .ficha h2[id]{justify-self:start;background:var(--papel);border:solid var(--tinta);border-width:4px 6px 7px 4px;padding:.2em .5em .14em;font-size:3vw;font-size:clamp(28px,3vw,42px)}
 @media(max-width:820px){#fondo svg{animation:none;will-change:auto}}
+.ficha .aviso{min-height:auto}.aviso.calma{background:var(--crema);color:var(--tinta)!important}
 
 </style>
 </head>
@@ -6272,7 +6273,7 @@ function pideDatos(crear, codigo) {
   MiL = miLook();
   $('#eTit').textContent = crear ? 'Tu jugador' : 'Entrar en la sala';
   $('#eVa').textContent = crear ? 'Crear sala' : 'Entrar';
-  $('#eCodL').hidden = crear; $('#eAviso').textContent = ''; $('#eVa').disabled = false;
+  $('#eCodL').hidden = crear; avisa(''); $('#eVa').disabled = false;
   if (codigo) $('#eCod').value = codigo;
   $('#eNom').value = yo.n || '';
   montaVestidor($('#eVest'), MiL);
@@ -6345,7 +6346,7 @@ function entra(codigo, n, L, pid) {
     if (v % 2 === 0) hola();
     if (v === 9) {
       const conRed = red.ok; sal(true);
-      pideDatos(false, codigo); $('#eAviso').textContent = conRed ? `No hay ninguna sala abierta con el código ${codigo}.` : 'No hay conexión. Prueba con otra wifi o con los datos del móvil.';
+      pideDatos(false, codigo); avisa(conRed ? `No hay ninguna sala abierta con el código ${codigo}.` : 'No hay conexión. Prueba con otra wifi o con los datos del móvil.');
     }
   }, 1000);
 }
@@ -6357,7 +6358,7 @@ function alCliente(m) {
       if (!m.e.js.some(j => j.id === mios[0])) { if (S) red.hola(); return; }
       { const nuevo = !S; if (nuevo) { S = m.e; entraEnJuego(); S = null; } aplica(m.e); if (nuevo && S.fase === 'sala' && red && red.yo && jug(mios[0]) && jug(mios[0]).c !== red.yo.c) { corte('Tu color ya lo tenía otro. Te ha tocado este.'); setTimeout(() => corte(''), 3500); } } return;
     case 'quien': if (m.p === mios[0]) red.hola(); return;
-    case 'llena': if (m.p === mios[0]) { const c = red.base.split('/').slice(-2)[0]; sal(true); pideDatos(false, c); $('#eAviso').textContent = 'La sala está llena.'; } return;
+    case 'llena': if (m.p === mios[0]) { const c = red.base.split('/').slice(-2)[0]; sal(true); pideDatos(false, c); avisa('La sala está llena.'); } return;
     case 'fuera': if (m.p === mios[0]) { sal(true); corte('Te han sacado de la sala.'); setTimeout(() => corte(''), 4000); } return;
     case 'dib': if (S && S.turno === m.p && S.tn === m.tn && !mios.includes(m.p) && /^[0-9a-z]{4,480}$/.test(m.d)) { Lz.vivo = { tn: m.tn, p: leeTrazo(m.d) }; pintaLienzo(); } return;
     case 'dile': if (mios.includes(m.p) && $('#defiA')) { $('#defiA').textContent = String(m.r).slice(0, 90); vibra(60); $('#defi').focus(); } return;
@@ -6772,6 +6773,7 @@ $('#carteles').innerHTML = ORDEN.map(j => `<div class="cartel" data-j="${j}" sty
 $('#tipos').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tipo = b.dataset.t; Son.tecla(); pintaCarteles(); } };
 pintaCarteles();
 let modoNuevo = 'juntos';
+function avisa(t, calma) { const e = $('#eAviso'); e.textContent = t; e.classList.toggle('calma', !!calma); }
 $('#carteles').onclick = e => { const v = e.target.closest('[data-voto]'); if (v) return abreVoto(v.dataset.voto); const b = e.target.closest('[data-j]'); if (!b) return; Son.despierta(); juegoNuevo = b.dataset.j; fondoAct = JUEGOS[juegoNuevo].col.slice(); rayoAct = PAREJA[juegoNuevo].slice(); ve('crear'); };
 $('#bEntrar').onclick = () => { Son.despierta(); juegoNuevo = 'bomba'; pideDatos(false); };
 document.querySelectorAll('[data-atras]').forEach(b => b.onclick = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } ve('inicio'); });
@@ -6780,10 +6782,10 @@ $('#vListo').onclick = () => Ve && Ve.cierra();
 addEventListener('keydown', e => { if (e.key === 'Escape' && Ve) Ve.cierra(); });
 $('#eVa').onclick = () => {
   Son.despierta(); const n = $('#eNom').value.trim(), c = norma($('#eCod').value).toUpperCase().replace(/[^A-Z]/g, '');
-  if (!paraCrear && c.length !== 4) { $('#eAviso').textContent = 'El código tiene 4 letras. Está en la bomba de la pantalla.'; return $('#eCod').focus(); }
-  if (!n) { $('#eAviso').textContent = 'Pon tu nombre para que sepan quién eres.'; return $('#eNom').focus(); }
+  if (!paraCrear && c.length !== 4) { avisa('El código tiene 4 letras. Está en la bomba de la pantalla.'); return $('#eCod').focus(); }
+  if (!n) { avisa('Pon tu nombre para que sepan quién eres.'); return $('#eNom').focus(); }
   guarda('pb.yo', Object.assign({ n }, MiL)); document.activeElement.blur();
-  if (paraCrear) crea('casa', n, MiL); else { $('#eAviso').textContent = `Buscando la sala ${c}…`; $('#eVa').disabled = true; entra(c, n, MiL); }
+  if (paraCrear) crea('casa', n, MiL); else { avisa(`Buscando la sala ${c}…`, 1); $('#eVa').disabled = true; entra(c, n, MiL); }
 };
 ['eNom', 'eCod'].forEach(i => $('#' + i).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i === 'eCod' ? $('#eNom').focus() : $('#eVa').click(); } }));
 $('#bSalir').onclick = () => sal(); $('#bMenu').onclick = () => abreMenu(); $('#salaCod').onclick = () => abreMenu('unir');
@@ -6804,7 +6806,7 @@ Nube.arranca(); pintaCarteles(); encinta($('#crear')); if (document.fonts && doc
   const cod = location.hash.slice(1).toUpperCase(), g = lee('pb.sala', sessionStorage);
   if (g && Date.now() - g.t < 3 * 3600e3 && (!cod || cod === g.codigo)) {     // recargar la página no te echa
     if (g.tipo === 'h') { mios = g.mios; H = Partida.recupera(g.datos, emite); H.dile = dileA; H.alCambiarMias = v => guarda('pb.mias', v); arrancaReloj(); entraEnJuego(); Dic.carga().then(() => { H.publica(); conectaH(g.codigo); }, cargaPalabras); }
-    else { pideDatos(false, g.codigo); $('#eAviso').textContent = `Volviendo a la sala ${g.codigo}…`; $('#eVa').disabled = true; entra(g.codigo, g.n, { a: g.a, c: g.c, v: g.v }, g.p); }
+    else { pideDatos(false, g.codigo); avisa(`Volviendo a la sala ${g.codigo}…`, 1); $('#eVa').disabled = true; entra(g.codigo, g.n, { a: g.a, c: g.c, v: g.v }, g.p); }
   } else if (/^[A-Z]{4}$/.test(cod)) pideDatos(false, cod); else ve('inicio');
   requestAnimationFrame(cuadro);
 })();
